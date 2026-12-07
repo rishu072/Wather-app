@@ -4,10 +4,6 @@ A simple and responsive Weather Application built using **HTML, CSS, and JavaScr
 
 The application uses the **Open-Meteo API** to retrieve geographical coordinates and current weather information without requiring an API key.
 
-## 🚀 Live Demo
-
-Add your GitHub Pages deployment URL here once deployed.
-
 ## ✨ Features
 
 - 🔍 Search weather by city name
