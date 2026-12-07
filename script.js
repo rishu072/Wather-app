@@ -1,83 +1,111 @@
-// 1. Paste your OpenWeatherMap API key below.
-//    Get a free key at https://openweathermap.org/api (new keys can take up to a couple of hours to activate).
-const API_KEY = "YOUR_API_KEY_HERE";
-
-// Grab the page elements we need to update
 const form = document.getElementById("search-form");
-const input = document.getElementById("city");
-const button = form.querySelector("button");
+const cityInput = document.getElementById("city");
+
 const message = document.getElementById("message");
 const result = document.getElementById("result");
 
-// Show a message; pass isError = true to style it as an error
-function showMessage(text, isError = false) {
-  message.textContent = text;
-  message.classList.toggle("error", isError);
-  message.hidden = !text;
+const place = document.getElementById("place");
+const icon = document.getElementById("icon");
+const temp = document.getElementById("temp");
+const desc = document.getElementById("desc");
+const humidity = document.getElementById("humidity");
+const wind = document.getElementById("wind");
+
+// Weather condition mapping
+function getWeatherInfo(code, isDay) {
+    if (code === 0) return isDay ? ["Clear Sky", "☀️"] : ["Clear Sky", "🌙"];
+    if (code <= 3) return ["Partly Cloudy", "⛅"];
+    if (code <= 48) return ["Foggy", "🌫️"];
+    if (code <= 57) return ["Drizzle", "🌦️"];
+    if (code <= 67) return ["Rain", "🌧️"];
+    if (code <= 77) return ["Snow", "❄️"];
+    if (code <= 82) return ["Rain Showers", "🌧️"];
+    if (code <= 86) return ["Snow Showers", "🌨️"];
+    if (code <= 99) return ["Thunderstorm", "⛈️"];
+
+    return ["Unknown", "🌡️"];
 }
 
-// Fetch weather for a city and return the JSON data
-async function fetchWeather(city) {
-  const url =
-    "https://api.openweathermap.org/data/2.5/weather" +
-    `?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`;
+// Fetch weather data
+async function getWeather(city) {
+    try {
+        message.textContent = "Fetching weather data...";
+        result.hidden = true;
 
-  const response = await fetch(url);
+        // API 1: Geocoding
+        const geoURL =
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
 
-  // Turn common failures into friendly errors
-  if (response.status === 404) throw new Error("not-found");
-  if (response.status === 401) throw new Error("bad-key");
-  if (!response.ok) throw new Error("failed");
+        const geoResponse = await fetch(geoURL);
 
-  return response.json();
-}
+        if (!geoResponse.ok) {
+            throw new Error("Location service unavailable.");
+        }
 
-// Put the weather data on the page
-function showWeather(data) {
-  document.getElementById("place").textContent = `${data.name}, ${data.sys.country}`;
-  document.getElementById("temp").textContent = `${Math.round(data.main.temp)}°C`;
-  document.getElementById("desc").textContent = data.weather[0].description;
-  document.getElementById("humidity").textContent = `${data.main.humidity}%`;
-  // API gives wind in metres/second; convert to km/h
-  document.getElementById("wind").textContent = `${Math.round(data.wind.speed * 3.6)} km/h`;
+        const geoData = await geoResponse.json();
 
-  const icon = document.getElementById("icon");
-  icon.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
-  icon.alt = data.weather[0].main;
+        if (!geoData.results?.length) {
+            throw new Error("City not found. Try another city.");
+        }
 
-  result.hidden = false;
-}
+        const location = geoData.results[0];
 
-// Runs when the user submits the search form
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+        // API 2: Current weather
+        const weatherURL =
+            `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&timezone=auto`;
 
-  const city = input.value.trim();
-  if (!city) return;
+        const weatherResponse = await fetch(weatherURL);
 
-  if (API_KEY === "YOUR_API_KEY_HERE") {
-    result.hidden = true;
-    showMessage("Add your API key in script.js to get started.", true);
-    return;
-  }
+        if (!weatherResponse.ok) {
+            throw new Error("Weather service unavailable.");
+        }
 
-  button.disabled = true;
-  result.hidden = true;
-  showMessage("Loading…");
+        const weatherData = await weatherResponse.json();
 
-  try {
-    const data = await fetchWeather(city);
-    showMessage("");
-    showWeather(data);
-  } catch (error) {
-    if (error.message === "not-found") {
-      showMessage(`We couldn't find "${city}". Check the spelling or try a nearby city.`, true);
-    } else if (error.message === "bad-key") {
-      showMessage("The API key isn't working. Check it in script.js; new keys can take a while to activate.", true);
-    } else {
-      showMessage("Couldn't load the weather. Check your internet connection and try again.", true);
+        if (!weatherData.current) {
+            throw new Error("Weather information is unavailable.");
+        }
+
+        // Extract weather information
+        const current = weatherData.current;
+
+        const [description, emoji] =
+            getWeatherInfo(current.weather_code, current.is_day);
+
+        // Update existing HTML elements
+        place.textContent =
+            `${location.name}, ${location.admin1 ? location.admin1 + ", " : ""}${location.country}`;
+
+        temp.textContent =
+            `${Math.round(current.temperature_2m)}°C`;
+
+        desc.textContent = `${emoji} ${description}`;
+
+        humidity.textContent =
+            `${current.relative_humidity_2m}%`;
+
+        wind.textContent =
+            `${current.wind_speed_10m} km/h`;
+
+        // Emoji is displayed in the description
+        icon.hidden = true;
+
+        result.hidden = false;
+        message.textContent = "Weather updated successfully!";
+
+    } catch (error) {
+        result.hidden = true;
+        message.textContent = error.message;
     }
-  } finally {
-    button.disabled = false;
-  }
+}
+
+// Handle search
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    const city = cityInput.value.trim();
+
+    if (city) {
+        getWeather(city);
+    }
 });
