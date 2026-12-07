@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <h1>Weather</h1>
+
+    <!-- Search form: submitting runs the lookup in script.js -->
+    <form id="search-form">
+      <label for="city" class="sr-only">City name</label>
+      <input id="city" type="text" placeholder="Search for a city" autocomplete="off" required>
+      <button type="submit">Search</button>
+    </form>
+
+    <!-- Messages (errors, loading) appear here -->
+    <p id="message" role="status" aria-live="polite">Type a city name to see its weather.</p>
+
+    <!-- Weather card: hidden until data arrives -->
+    <section id="result" class="card" hidden>
+      <h2 id="place"></h2>
+      <div class="main">
+        <img id="icon" alt="">
+        <div id="temp" class="temp"></div>
+      </div>
+      <p id="desc" class="desc"></p>
+      <dl class="stats">
+        <div><dt>Humidity</dt><dd id="humidity"></dd></div>
+        <div><dt>Wind</dt><dd id="wind"></dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
